@@ -1,0 +1,68 @@
+import os
+from typing import List
+import matplotlib.pyplot as plt
+import pandas as pd
+import numpy as np
+
+from schemas import PositionOutput
+
+def plot_quadrant_chart(competitors: List[PositionOutput], output_dir: str):
+    """
+    Generates and saves a quadrant chart of the competitive landscape.
+    """
+    if not competitors:
+        print("📊 No competitors to plot. Skipping chart generation.")
+        return
+
+    print("📊 Generating competitive landscape chart...")
+
+    # 1. Prepare Data
+    data = [c.model_dump() for c in competitors]
+    df = pd.DataFrame(data)
+
+    # 2. Setup Plot
+    plt.style.use('seaborn-v0_8-whitegrid')
+    fig, ax = plt.subplots(figsize=(14, 11))
+
+    # 3. Create Scatter Plot
+    scatter = ax.scatter(df['x_axis_score'], df['y_axis_score'], s=120, c=df['x_axis_score'], cmap='viridis', alpha=0.7, zorder=5)
+
+    # 4. Add Quadrant Lines and Labels
+    mid_point = 5.0
+    ax.axhline(mid_point, color='grey', linestyle='--', linewidth=1)
+    ax.axvline(mid_point, color='grey', linestyle='--', linewidth=1)
+
+    quadrant_style = {'fontsize': 14, 'fontweight': 'bold', 'color': 'grey', 'alpha': 0.6}
+    ax.text(mid_point / 2, mid_point / 2, 'Challengers', ha='center', va='center', **quadrant_style)
+    ax.text(mid_point * 1.5, mid_point / 2, 'Innovators', ha='center', va='center', **quadrant_style)
+    ax.text(mid_point / 2, mid_point * 1.5, 'Niche Players', ha='center', va='center', **quadrant_style)
+    ax.text(mid_point * 1.5, mid_point * 1.5, 'Leaders', ha='center', va='center', **quadrant_style)
+
+    # 5. Annotate Points
+    for i, row in df.iterrows():
+        ax.text(row['x_axis_score'] + 0.1, row['y_axis_score'] + 0.1, row['company_name'], fontsize=9, zorder=10)
+
+    # 6. Customize Aesthetics
+    ax.set_title('Competitive Landscape', fontsize=18, fontweight='bold', pad=20)
+    ax.set_xlabel('Strategic Autonomy', fontsize=12, labelpad=15)
+    ax.set_ylabel('Contextual Density', fontsize=12, labelpad=15)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 10)
+    ax.set_xticks(np.arange(0, 11, 1))
+    ax.set_yticks(np.arange(0, 11, 1))
+    ax.grid(True, which='both', linestyle='--', linewidth=0.5)
+    fig.colorbar(scatter, ax=ax, label='Strategic Depth Score')
+
+    # 7. Save the Plot
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+        print(f"📂 Created results directory: {output_dir}")
+
+    output_path = os.path.join(output_dir, "competitive_landscape.png")
+    try:
+        plt.savefig(output_path, dpi=300, bbox_inches='tight')
+        print(f"✅ Chart saved successfully to {output_path}")
+    except Exception as e:
+        print(f"❌ Failed to save chart: {e}")
+
+    plt.close(fig)

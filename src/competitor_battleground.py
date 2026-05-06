@@ -1,30 +1,18 @@
 import os
 import glob
-from typing import List
-from pydantic import Field
+from typing import List, Tuple
 from instructor import from_openai
 from openai import OpenAI
-from atomic_agents import AtomicAgent, AgentConfig, BaseIOSchema
+from atomic_agents import AtomicAgent, AgentConfig
 from atomic_agents.context import SystemPromptGenerator
+import typer
 from dotenv import load_dotenv
+from plotter import plot_quadrant_chart
+from schemas import CompetitorData, FilterOutput, PositionOutput
+from reporter import generate_report
 
 # Load environment variables from .env file
 load_dotenv()
-
-# 1. Define the Data Contracts (Schemas)
-class CompetitorData(BaseIOSchema):
-    name: str = Field(..., description="Name of the company")
-    content: str = Field(..., description="The full text content of the competitor profile")
-
-class FilterOutput(BaseIOSchema):
-    is_direct_competitor: bool = Field(..., description="Whether this company competes for the same budget/outcome as the user's company")
-    reasoning: str = Field(..., description="A 1-sentence critical justification for inclusion or exclusion")
-
-class PositionOutput(BaseIOSchema):
-    company_name: str
-    x_axis_score: float = Field(..., description="Strategic Depth (0-10): Ability to turn raw signals into execution-ready strategy")
-    y_axis_score: float = Field(..., description="Market Maturity (0-10): Brand recognition and established customer base")
-    differentiator: str = Field(..., description="The 'Unfair Advantage' or lack thereof")
 
 # Get configuration from environment
 API_KEY = os.getenv("OPENAI_API_KEY")
@@ -36,15 +24,36 @@ if not API_KEY or API_KEY == "your_openai_api_key_here":
 # Initialize Clients
 client = from_openai(OpenAI(api_key=API_KEY))
 
-# 4. The Execution Loop
-def process_competitors(directory_path: str):
+def main(
+    directory_path: str = typer.Argument(
+        ...,
+        help="The path to the directory containing competitor markdown files.",
+        exists=True,
+        file_okay=False,
+        dir_okay=True,
+        readable=True,
+    ),
+    output_dir: str = typer.Option(
+        "results",
+        "--output-dir", "-o",
+        help="The directory to save the output chart."
+    )
+):
+    """
+    Runs an AI-powered competitive analysis on markdown files in a directory.
+    """
+    print("🚀 Starting Competitive Battleground Analysis...")
     # 1. Load our company's profile to use as a reference
-    our_company_path = os.path.join(directory_path, OUR_COMPANY_FILENAME)
-    if not os.path.exists(our_company_path):
-        raise FileNotFoundError(f"Our company profile '{OUR_COMPANY_FILENAME}' not found in '{directory_path}'")
-    with open(our_company_path, 'r') as f:
-        our_company_content = f.read()
-
+    print(f"🔍 Loading our company profile: {OUR_COMPANY_FILENAME}")
+    try:
+        our_company_path = os.path.join(directory_path, OUR_COMPANY_FILENAME)
+        with open(our_company_path, 'r') as f:
+            our_company_content = f.read()
+        print("✅ Our company profile loaded successfully.")
+    except FileNotFoundError:
+        print(f"❌ Error: Our company profile '{OUR_COMPANY_FILENAME}' not found in '{directory_path}'")
+        raise typer.Exit(code=1)
+        
     # 2. Setup the Gatekeeper Agent (Filtering) with dynamic context
     gatekeeper_prompt = SystemPromptGenerator(
         background=[
@@ -60,48 +69,95 @@ def process_competitors(directory_path: str):
     )
 
     gatekeeper = AtomicAgent[CompetitorData, FilterOutput](
-        config=AgentConfig(client=client, model="gpt-5.5-mini", system_prompt_generator=gatekeeper_prompt)
+        config=AgentConfig(client=client, model="gpt-5.4-mini", system_prompt_generator=gatekeeper_prompt)
     )
 
     # 3. Setup the Analyst Agent (Positioning)
     analyst_prompt = SystemPromptGenerator(
-        background=["You are a seasoned Venture Capitalist. You evaluate startups for venture-backable status."],
+        background=[
+            "You are a high-status Venture Capitalist specializing in deep-tech and agentic systems.",
+            "You have zero tolerance for 'AI-wrappers' and generic scrapers.",
+            "You evaluate startups based on their ability to find and synthesize 'Dark Matter' data that incumbents cannot see."
+        ],
         steps=[
-            "Analyze the competitor's feature set and GTM strategy.",
-            "Assign an X-coordinate (0-10) for 'Strategic Depth': 0 is a raw list, 10 is a fully autonomous agentic strategy.",
-            "Assign a Y-coordinate (0-10) for 'Market Maturity': 0 is stealth/unproven, 10 is a market leader like Salesforce."
+            "1. Evaluate Strategic Autonomy (X-axis, 0-10):",
+            "   - 0: Raw data provision (User does all the thinking/drafting).",
+            "   - 5: Template generation (AI provides a generic draft).",
+            "   - 10: Fully synthesized strategy (The agent identifies the 'Why', 'Who', and 'How' and delivers a ready-to-execute brief in the user's workflow).",
+            
+            "2. Evaluate Contextual Density (Y-axis, 0-10):",
+            "   - 0-3: Surface Scraping (Keywords, LinkedIn headlines, public job boards).",
+            "   - 4-6: Signal Detection (Monitoring specific channels for 'Money in Motion' like funding or hiring).",
+            "   - 7-10: Relational Synthesis (Correlating multiple unstructured signals—e.g., funding + leadership churn + local PR—to identify a 'Window of Chaos' or a 'Capitalized Execution Risk').",
+            
+            "3. Critical Moat Analysis: Does the competitor rely on a proprietary data flywheel (RLHF) or just a clever prompt over a public database?"
+        ],
+        output_instructions=[
+            "Be direct and critical. If a competitor just provides a list of people, their Density is a 3 at best.",
+            "If their UX requires a dashboard login, their Autonomy cannot exceed a 6."
         ]
     )
     analyst = AtomicAgent[CompetitorData, PositionOutput](
-        config=AgentConfig(client=client, model="gpt-5.5-mini", system_prompt_generator=analyst_prompt)
+        config=AgentConfig(client=client, model="gpt-5.4-mini", system_prompt_generator=analyst_prompt)
     )
 
     # 4. The Execution Loop
     all_files = glob.glob(f"{directory_path}/*.md")
-    competitor_files = [f for f in all_files if os.path.basename(f) != OUR_COMPANY_FILENAME]
+    competitor_files = [
+        f for f in all_files if os.path.basename(f) != OUR_COMPANY_FILENAME and os.path.basename(f) != 'template.md'
+    ]
     competitors_for_chart = []
+    rejected_competitors: List[Tuple[str, str]] = []
+    
+    # Analyze our own company to add it to the chart
+    print("\n----------------------------------\nProcessing our own company for baseline...")
+    our_company_name = os.path.basename(our_company_path).replace(".md", "")
+    our_company_stats = analyst.run(CompetitorData(name=our_company_name, content=our_company_content))
+    competitors_for_chart.append(our_company_stats)
+    print(f"- Analysis complete for {our_company_name}.")
 
-    print(f"--- Agent's Competitive Audit ---")
+    print(f"📂 Found {len(competitor_files)} competitor files to analyze.")
+    print(f"\n--- Agent's Competitive Audit ---")
     
     for file_path in competitor_files:
         with open(file_path, 'r') as f:
             content = f.read()
             name = os.path.basename(file_path).replace(".md", "")
             
+            print(f"\n----------------------------------\nProcessing: {name}.md")
+            
             # Step 1: Filter
+            print("- Sending to Gatekeeper for filtering...")
             decision = gatekeeper.run(CompetitorData(name=name, content=content))
             
             if decision.is_direct_competitor:
                 print(f"[KEEP] {name}: {decision.reasoning}")
                 # Step 2: Position
+                print("- Sending to Analyst for positioning...")
                 stats = analyst.run(CompetitorData(name=name, content=content))
                 competitors_for_chart.append(stats)
+                print(f"- Analysis complete for {name}.")
             else:
                 print(f"[REJECT] {name}: {decision.reasoning}")
+                rejected_competitors.append((name, decision.reasoning))
 
-    return competitors_for_chart
+    print("\n\n--- ✅ Analysis Complete ---")
+    print("Final Positioning Results:")
+    for r in competitors_for_chart:
+        print(f"- {r.company_name:<25} | X (Depth): {r.x_axis_score:<4} | Y (Maturity): {r.y_axis_score:<4} | Differentiator: {r.differentiator}")
+        
+    # 5. Plot the results
+    if competitors_for_chart:
+        plot_quadrant_chart(competitors_for_chart, output_dir)
+        
+    # 6. Generate the final report
+    generate_report(
+        analysis_results=competitors_for_chart,
+        rejected_competitors=rejected_competitors,
+        our_company_profile=our_company_content,
+        client=client,
+        output_dir=output_dir
+    )
 
-# Example Usage:
-# results = process_competitors("./competitor_profiles")
-# for r in results:
-#     print(f"{r.company_name} -> X: {r.x_axis_score}, Y: {r.y_axis_score} | {r.differentiator}")
+if __name__ == "__main__":
+    typer.run(main)
