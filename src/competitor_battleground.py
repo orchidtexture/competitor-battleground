@@ -144,7 +144,7 @@ def main(
     print("\n\n--- ✅ Analysis Complete ---")
     print("Final Positioning Results:")
     for r in competitors_for_chart:
-        print(f"- {r.company_name:<25} | X (Depth): {r.x_axis_score:<4} | Y (Maturity): {r.y_axis_score:<4} | Differentiator: {r.differentiator}")
+        print(f"- {r.company_name:<25} | X (Strategic Autonomy): {r.x_axis_score:<4} | Y (Context Density): {r.y_axis_score:<4} | Differentiator: {r.differentiator}")
         
     # 5. Plot the results
     if competitors_for_chart:
