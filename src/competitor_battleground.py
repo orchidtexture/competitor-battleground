@@ -1,6 +1,8 @@
 import os
 import glob
 import datetime
+import shutil
+import yaml
 from typing import List, Tuple
 from instructor import from_openai
 from openai import OpenAI
@@ -38,6 +40,11 @@ def main(
         None,
         "--output-dir", "-o",
         help="The directory to save the output. Defaults to results/run_<timestamp>"
+    ),
+    axes_config_path: str = typer.Option(
+        "config/axes.yaml",
+        "--axes-config", "-a",
+        help="Path to the axes configuration YAML file."
     )
 ):
     """
@@ -46,6 +53,15 @@ def main(
     if output_dir is None:
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         output_dir = os.path.join("results", f"run_{timestamp}")
+    
+    # 0. Load Axes Configuration
+    print(f"⚙️ Loading axes configuration from: {axes_config_path}")
+    with open(axes_config_path, 'r') as f:
+        axis_config = yaml.safe_load(f)
+    
+    # Ensure output directory exists and copy the config for versioning
+    os.makedirs(output_dir, exist_ok=True)
+    shutil.copy(axes_config_path, os.path.join(output_dir, "axes.yaml"))
 
     print(f"🚀 Starting Competitive Battleground Analysis (Output: {output_dir})...")
     # 1. Load our company's profile to use as a reference
@@ -61,7 +77,7 @@ def main(
         
     # 2. Setup the Agents
     gatekeeper = get_gatekeeper_agent(client, our_company_content)
-    analyst = get_analyst_agent(client)
+    analyst = get_analyst_agent(client, axis_config)
 
     # 4. The Execution Loop
     all_files = glob.glob(f"{directory_path}/*.md")
@@ -110,7 +126,7 @@ def main(
         
     # 5. Plot the results
     if competitors_for_chart:
-        plot_quadrant_chart(competitors_for_chart, output_dir)
+        plot_quadrant_chart(competitors_for_chart, output_dir, axis_config)
         
     # 6. Generate the final report
     generate_report(
@@ -118,7 +134,8 @@ def main(
         rejected_competitors=rejected_competitors,
         our_company_profile=our_company_content,
         client=client,
-        output_dir=output_dir
+        output_dir=output_dir,
+        axis_config=axis_config
     )
 
 if __name__ == "__main__":

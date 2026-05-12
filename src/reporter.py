@@ -27,11 +27,15 @@ def generate_report(
     rejected_competitors: List[Tuple[str, str]],
     our_company_profile: str,
     client,  # Pass the OpenAI client
-    output_dir: str
+    output_dir: str,
+    axis_config: dict
 ):
     """Generates a comprehensive markdown report of the analysis."""
     report_path = os.path.join(output_dir, "analysis_report.md")
     plot_filename = "competitive_landscape.png"
+    
+    x_name = axis_config['x_axis']['name']
+    y_name = axis_config['y_axis']['name']
 
     print("🧠 Running strategic analysis...")
 
@@ -43,7 +47,7 @@ def generate_report(
         ],
         steps=[
             "Review the client's own company profile to understand their mission and position.",
-            "Analyze the list of direct competitors, their scores (Strategic Autonomy vs. Contextual Density), and their key differentiators.",
+            f"Analyze the list of direct competitors, their scores ({x_name} vs. {y_name}), and their key differentiators.",
             "Consider the companies that were reviewed but rejected as non-competitors; their existence may still inform market trends.",
             "Synthesize all this information to produce a concise, actionable strategic overview."
         ],
@@ -87,8 +91,8 @@ def generate_report(
             for result in analysis_results:
                 f.write("---\n\n")
                 f.write(f"### {result.company_name}\n\n")
-                f.write(f"- **Strategic Autonomy (X-axis):** {result.x_axis_score}\n")
-                f.write(f"- **Contextual Density (Y-axis):** {result.y_axis_score}\n")
+                f.write(f"- **{x_name} (X-axis):** {result.x_axis_score}\n")
+                f.write(f"- **{y_name} (Y-axis):** {result.y_axis_score}\n")
                 f.write(f"- **Key Differentiator:** {result.differentiator}\n\n")
 
             f.write("## ❌ Excluded Companies (Not Direct Competitors)\n\n")

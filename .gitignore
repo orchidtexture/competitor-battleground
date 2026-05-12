@@ -208,4 +208,8 @@ pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python,macos
 
-/results/
+/results/*
+/config/*
+!/config/example.yaml
+/competitors/*
+!/competitors/template.md

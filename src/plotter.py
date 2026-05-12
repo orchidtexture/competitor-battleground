@@ -6,15 +6,19 @@ import numpy as np
 
 from schemas import PositionOutput
 
-def plot_quadrant_chart(competitors: List[PositionOutput], output_dir: str):
+def plot_quadrant_chart(competitors: List[PositionOutput], output_dir: str, axis_config: dict):
     """
-    Generates and saves a quadrant chart of the competitive landscape.
+    Generates and saves a quadrant chart of the competitive landscape using dynamic axis labels.
     """
     if not competitors:
         print("📊 No competitors to plot. Skipping chart generation.")
         return
 
     print("📊 Generating competitive landscape chart...")
+    
+    x_label = axis_config['x_axis']['name']
+    y_label = axis_config['y_axis']['name']
+    q_labels = axis_config['quadrants']
 
     # 1. Prepare Data
     data = [c.model_dump() for c in competitors]
@@ -33,10 +37,10 @@ def plot_quadrant_chart(competitors: List[PositionOutput], output_dir: str):
     ax.axvline(mid_point, color='grey', linestyle='--', linewidth=1)
 
     quadrant_style = {'fontsize': 14, 'fontweight': 'bold', 'color': 'grey', 'alpha': 0.6}
-    ax.text(mid_point / 2, mid_point / 2, 'Challengers', ha='center', va='center', **quadrant_style)
-    ax.text(mid_point * 1.5, mid_point / 2, 'Innovators', ha='center', va='center', **quadrant_style)
-    ax.text(mid_point / 2, mid_point * 1.5, 'Niche Players', ha='center', va='center', **quadrant_style)
-    ax.text(mid_point * 1.5, mid_point * 1.5, 'Leaders', ha='center', va='center', **quadrant_style)
+    ax.text(mid_point / 2, mid_point / 2, q_labels['bottom_left'], ha='center', va='center', **quadrant_style)
+    ax.text(mid_point * 1.5, mid_point / 2, q_labels['bottom_right'], ha='center', va='center', **quadrant_style)
+    ax.text(mid_point / 2, mid_point * 1.5, q_labels['top_left'], ha='center', va='center', **quadrant_style)
+    ax.text(mid_point * 1.5, mid_point * 1.5, q_labels['top_right'], ha='center', va='center', **quadrant_style)
 
     # 5. Annotate Points (with jitter to prevent overlapping names)
     # Group by coordinates to detect overlaps
@@ -52,8 +56,8 @@ def plot_quadrant_chart(competitors: List[PositionOutput], output_dir: str):
 
     # 6. Customize Aesthetics
     ax.set_title('Competitive Landscape', fontsize=18, fontweight='bold', pad=20)
-    ax.set_xlabel('Strategic Autonomy', fontsize=12, labelpad=15)
-    ax.set_ylabel('Contextual Density', fontsize=12, labelpad=15)
+    ax.set_xlabel(x_label, fontsize=12, labelpad=15)
+    ax.set_ylabel(y_label, fontsize=12, labelpad=15)
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 10)
     ax.set_xticks(np.arange(0, 11, 1))

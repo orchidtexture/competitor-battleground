@@ -20,5 +20,5 @@ def get_gatekeeper_agent(client, our_company_content: str) -> AtomicAgent:
     )
 
     return AtomicAgent[CompetitorData, FilterOutput](
-        config=AgentConfig(client=client, model="gpt-5.4-mini", system_prompt_generator=gatekeeper_prompt)
+        config=AgentConfig(client=client, model="gpt-5.5", system_prompt_generator=gatekeeper_prompt)
     )

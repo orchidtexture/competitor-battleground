@@ -1,0 +1,21 @@
+x_axis:
+  name: "Strategic Autonomy"
+  description: |
+    - 0: Raw data provision (User does all the thinking/drafting).
+    - 5: Template generation (AI provides a generic draft).
+    - 10: Fully synthesized strategy (The agent identifies the 'Why', 'Who', and 'How' and delivers a ready-to-execute brief in the user's workflow).
+y_axis:
+  name: "Contextual Density"
+  description: |
+    - 0-3: Surface Scraping (Keywords, LinkedIn headlines, public job boards).
+    - 4-6: Signal Detection (Monitoring specific channels for 'Money in Motion' like funding or hiring).
+    - 7-10: Relational Synthesis (Correlating multiple unstructured signals—e.g., funding + leadership churn + local PR—to identify a 'Window of Chaos' or a 'Capitalized Execution Risk').
+quadrants:
+  bottom_left: "Challengers"
+  bottom_right: "Innovators"
+  top_left: "Niche Players"
+  top_right: "Leaders"
+critical_moat_instructions: |
+  Does the competitor rely on a proprietary data flywheel (RLHF) or just a clever prompt over a public database?
+  Be direct and critical. If a competitor just provides a list of people, their Density is a 3 at best.
+  If their UX requires a dashboard login, their Autonomy cannot exceed a 6.

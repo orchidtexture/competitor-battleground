@@ -24,9 +24,9 @@ Before first use, ensure dependencies are installed and configuration is set:
 ## Usage
 
 ### Run Analysis
-Run the full multi-agent analysis on the current competitor list.
+Run the full multi-agent analysis. You can specify a configuration file from the `config/` directory.
 ```bash
-/skill:competitor-battleground run
+/skill:competitor-battleground run [optional_config_name]
 ```
 
 ### Add a Competitor
@@ -35,13 +35,36 @@ Add a new competitor by providing their name and details.
 /skill:competitor-battleground add [Competitor Name] [Description/URL]
 ```
 
+### Configure Evaluation Axes
+Customize the X and Y axes used for scoring and plotting.
+```bash
+/skill:competitor-battleground configure
+```
+
 ## Workflow Execution
 
-### If user says "run":
-1. Check if `.env` is configured.
-2. Run `./bin/analyze ./competitors`.
-3. Locate the latest directory in `results/run_*`.
-4. Summarize the generated `analysis_report.md` within that directory.
+### If user says "configure":
+1.  **Landscape Analysis (Assisted Mode):**
+    - Read the current competitor files in `competitors/`.
+    - Analyze the market to identify key differentiating factors.
+    - Present **3 distinct evaluation frameworks** (options for X/Y axes).
+    - For each option, provide:
+        - Axis Names & Scoring Scale.
+        - Strategic Rationale (Why this framework is useful).
+        - Quadrant Labels.
+2.  **User Selection:** Ask the user to choose an option or provide their own manual input.
+3.  **Generate YAML:** Based on the selection, create a new configuration file in `config/` (e.g., `config/market_fit_axes.yaml`).
+4.  **Confirmation:** Show the user the generated config and explain how to use it with the `--axes-config` flag.
+
+### If user says "run [optional_config_name]":
+1.  **Check Configuration:**
+    - If `optional_config_name` is provided, look for it in `config/`.
+    - If not provided, list all `.yaml` files in `config/`.
+    - If there is more than one, ask the user to select which framework to use.
+    - If only one exists (or user selects), use that. Default to `config/axes.yaml` if unsure.
+2.  **Environment Check:** Ensure `.env` is configured.
+3.  **Execute:** Run `./bin/analyze ./competitors --axes-config config/[selected_config].yaml`.
+4.  **Results:** Locate the latest directory in `results/run_*` and summarize the generated `analysis_report.md`.
 
 ### If user says "add [details]":
 1. Extract the company name and key value propositions.
