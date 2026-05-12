@@ -1,5 +1,6 @@
 import os
 import glob
+import datetime
 from typing import List, Tuple
 from instructor import from_openai
 from openai import OpenAI
@@ -34,15 +35,19 @@ def main(
         readable=True,
     ),
     output_dir: str = typer.Option(
-        "results",
+        None,
         "--output-dir", "-o",
-        help="The directory to save the output chart."
+        help="The directory to save the output. Defaults to results/run_<timestamp>"
     )
 ):
     """
     Runs an AI-powered competitive analysis on markdown files in a directory.
     """
-    print("🚀 Starting Competitive Battleground Analysis...")
+    if output_dir is None:
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_dir = os.path.join("results", f"run_{timestamp}")
+
+    print(f"🚀 Starting Competitive Battleground Analysis (Output: {output_dir})...")
     # 1. Load our company's profile to use as a reference
     print(f"🔍 Loading our company profile: {OUR_COMPANY_FILENAME}")
     try:

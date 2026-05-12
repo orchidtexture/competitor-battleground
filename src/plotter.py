@@ -38,9 +38,17 @@ def plot_quadrant_chart(competitors: List[PositionOutput], output_dir: str):
     ax.text(mid_point / 2, mid_point * 1.5, 'Niche Players', ha='center', va='center', **quadrant_style)
     ax.text(mid_point * 1.5, mid_point * 1.5, 'Leaders', ha='center', va='center', **quadrant_style)
 
-    # 5. Annotate Points
-    for i, row in df.iterrows():
-        ax.text(row['x_axis_score'] + 0.1, row['y_axis_score'] + 0.1, row['company_name'], fontsize=9, zorder=10)
+    # 5. Annotate Points (with jitter to prevent overlapping names)
+    # Group by coordinates to detect overlaps
+    coord_groups = df.groupby(['x_axis_score', 'y_axis_score'])
+    
+    for (x, y), group in coord_groups:
+        n = len(group)
+        for i, (idx, row) in enumerate(group.reset_index().iterrows()):
+            # Apply a small vertical offset if there are multiple companies at the same spot
+            offset = 0.2 * (i - (n - 1) / 2) if n > 1 else 0.1
+            ax.text(x + 0.1, y + offset, row['company_name'], fontsize=9, zorder=10, 
+                    bbox=dict(facecolor='white', alpha=0.5, edgecolor='none', pad=1))
 
     # 6. Customize Aesthetics
     ax.set_title('Competitive Landscape', fontsize=18, fontweight='bold', pad=20)

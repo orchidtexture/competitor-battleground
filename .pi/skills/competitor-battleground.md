@@ -21,21 +21,36 @@ Before first use, ensure dependencies are installed and configuration is set:
    cp .env.example .env # If not already present
    ```
 
-## Workflow
+## Usage
 
-### 1. Add/Update Competitor Profiles
-Add markdown files for each competitor to the `competitors/` directory. Use `competitors/template.md` as a guide.
-
-### 2. Run Analysis
-Run the analysis script. By default, it looks in the `competitors/` directory and saves results to `results/`.
-
+### Run Analysis
+Run the full multi-agent analysis on the current competitor list.
 ```bash
-./bin/analyze ./competitors
+/skill:competitor-battleground run
 ```
 
-### 3. Review Results
-- **Visual Chart:** `results/competitive_landscape.png`
-- **Strategic Report:** `results/analysis_report.md`
+### Add a Competitor
+Add a new competitor by providing their name and details.
+```bash
+/skill:competitor-battleground add [Competitor Name] [Description/URL]
+```
+
+## Workflow Execution
+
+### If user says "run":
+1. Check if `.env` is configured.
+2. Run `./bin/analyze ./competitors`.
+3. Locate the latest directory in `results/run_*`.
+4. Summarize the generated `analysis_report.md` within that directory.
+
+### If user says "add [details]":
+1. Extract the company name and key value propositions.
+2. Create a new markdown file in `competitors/` based on `competitors/template.md`.
+3. Confirm the file creation and suggest running the analysis.
+
+## Review Results
+- **Visual Chart:** `results/run_<timestamp>/competitive_landscape.png`
+- **Strategic Report:** `results/run_<timestamp>/analysis_report.md`
 
 ## Axes of Evaluation
 
