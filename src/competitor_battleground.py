@@ -4,13 +4,13 @@ import datetime
 from typing import List, Tuple
 from instructor import from_openai
 from openai import OpenAI
-from atomic_agents import AtomicAgent, AgentConfig
-from atomic_agents.context import SystemPromptGenerator
 import typer
 from dotenv import load_dotenv
+
 from plotter import plot_quadrant_chart
-from schemas import CompetitorData, FilterOutput, PositionOutput
+from schemas import CompetitorData
 from reporter import generate_report
+from agents import get_gatekeeper_agent, get_analyst_agent
 
 # Load environment variables from .env file
 load_dotenv()
@@ -59,52 +59,9 @@ def main(
         print(f"❌ Error: Our company profile '{OUR_COMPANY_FILENAME}' not found in '{directory_path}'")
         raise typer.Exit(code=1)
         
-    # 2. Setup the Gatekeeper Agent (Filtering) with dynamic context
-    gatekeeper_prompt = SystemPromptGenerator(
-        background=[
-            "You are an elite startup consultant. You are helping a company identify its REAL competitors.",
-            f"Here is the profile of your company:\n\n{our_company_content}"
-        ],
-        steps=[
-            "Compare the provided competitor company against your company's core mission and value proposition.",
-            "Exclude companies that are merely static databases or generalist AI tools unless they have a specialized layer that directly competes with your company's offering.",
-            "Focus on the 'Outcome' being sold. If they sell 'Data', they are likely a data provider, not a direct competitor. If they sell a similar 'Outcome' (e.g., ready-to-execute strategy, automated pipeline), they are a competitor."
-        ],
-        output_instructions=["Be direct. If they are not a threat, say so."]
-    )
-
-    gatekeeper = AtomicAgent[CompetitorData, FilterOutput](
-        config=AgentConfig(client=client, model="gpt-5.4-mini", system_prompt_generator=gatekeeper_prompt)
-    )
-
-    # 3. Setup the Analyst Agent (Positioning)
-    analyst_prompt = SystemPromptGenerator(
-        background=[
-            "You are a high-status Venture Capitalist specializing in deep-tech and agentic systems.",
-            "You have zero tolerance for 'AI-wrappers' and generic scrapers.",
-            "You evaluate startups based on their ability to find and synthesize 'Dark Matter' data that incumbents cannot see."
-        ],
-        steps=[
-            "1. Evaluate Strategic Autonomy (X-axis, 0-10):",
-            "   - 0: Raw data provision (User does all the thinking/drafting).",
-            "   - 5: Template generation (AI provides a generic draft).",
-            "   - 10: Fully synthesized strategy (The agent identifies the 'Why', 'Who', and 'How' and delivers a ready-to-execute brief in the user's workflow).",
-            
-            "2. Evaluate Contextual Density (Y-axis, 0-10):",
-            "   - 0-3: Surface Scraping (Keywords, LinkedIn headlines, public job boards).",
-            "   - 4-6: Signal Detection (Monitoring specific channels for 'Money in Motion' like funding or hiring).",
-            "   - 7-10: Relational Synthesis (Correlating multiple unstructured signals—e.g., funding + leadership churn + local PR—to identify a 'Window of Chaos' or a 'Capitalized Execution Risk').",
-            
-            "3. Critical Moat Analysis: Does the competitor rely on a proprietary data flywheel (RLHF) or just a clever prompt over a public database?"
-        ],
-        output_instructions=[
-            "Be direct and critical. If a competitor just provides a list of people, their Density is a 3 at best.",
-            "If their UX requires a dashboard login, their Autonomy cannot exceed a 6."
-        ]
-    )
-    analyst = AtomicAgent[CompetitorData, PositionOutput](
-        config=AgentConfig(client=client, model="gpt-5.4-mini", system_prompt_generator=analyst_prompt)
-    )
+    # 2. Setup the Agents
+    gatekeeper = get_gatekeeper_agent(client, our_company_content)
+    analyst = get_analyst_agent(client)
 
     # 4. The Execution Loop
     all_files = glob.glob(f"{directory_path}/*.md")
